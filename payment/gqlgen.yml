@@ -1,0 +1,12 @@
+schema:
+  - ../graphql/schema.graphql
+exec:
+  filename: internal/handler/graph/generated.go
+  package: graph
+model:
+  filename: internal/handler/graph/models_gen.go
+  package: graph
+resolver:
+  layout: single-file
+  filename: internal/handler/graph/resolver.go
+  package: graph

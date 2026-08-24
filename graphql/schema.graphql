@@ -1,0 +1,51 @@
+type Mutation {
+  createOrder(input: CreateOrderInput!): CreateOrderResponse!
+  processPayment(input: ProcessPaymentInput!): ProcessPaymentResponse!
+  sendNotification(input: SendNotificationInput!): SendNotificationResponse!
+}
+
+type Query {
+  health: String!
+}
+
+input CreateOrderInput {
+  userId: String!
+  itemId: String!
+  quantity: Int!
+  totalAmount: Float!
+  shippingAddress: String!
+  payloadPadding: String!
+}
+
+type CreateOrderResponse {
+  orderId: String!
+  status: String!
+  message: String!
+}
+
+input ProcessPaymentInput {
+  orderId: String!
+  amount: Float!
+  userId: String!
+  paymentMethod: String!
+  payloadPadding: String!
+}
+
+type ProcessPaymentResponse {
+  paymentId: String!
+  status: String!
+  message: String!
+}
+
+input SendNotificationInput {
+  paymentId: String!
+  orderId: String!
+  userId: String!
+  status: String!
+  payloadPadding: String!
+}
+
+type SendNotificationResponse {
+  success: Boolean!
+  message: String!
+}

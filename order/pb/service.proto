@@ -1,0 +1,58 @@
+syntax = "proto3";
+
+package pb;
+option go_package = ".;pb";
+
+message CreateOrderRequest {
+    string user_id = 1;
+    string item_id = 2;
+    int32 quantity = 3;
+    float total_amount = 4;
+    string shipping_address = 5;
+    string payload_padding = 6;
+}
+
+message CreateOrderResponse {
+    string order_id = 1;
+    string status = 2;
+    string message = 3;
+}
+
+message ProcessPaymentRequest {
+    string order_id = 1;
+    float amount = 2;
+    string user_id = 3;
+    string payment_method = 4;
+    string payload_padding = 5;
+}
+
+message ProcessPaymentResponse {
+    string payment_id = 1;
+    string status = 2;
+    string message = 3;
+}
+
+message SendNotificationRequest {
+    string payment_id = 1;
+    string order_id = 2;
+    string user_id = 3;
+    string status = 4;
+    string payload_padding = 5;
+}
+
+message SendNotificationResponse {
+    bool success = 1;
+    string message = 2;
+}
+
+service OrderService {
+    rpc CreateOrder(CreateOrderRequest) returns (CreateOrderResponse);
+}
+
+service PaymentService {
+    rpc ProcessPayment(ProcessPaymentRequest) returns (ProcessPaymentResponse);
+}
+
+service NotificationService {
+    rpc SendNotification(SendNotificationRequest) returns (SendNotificationResponse);
+}

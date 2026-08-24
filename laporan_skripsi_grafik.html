@@ -1,0 +1,153 @@
+
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Grafik Hasil Pengujian Skripsi</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Inter', sans-serif; background-color: #0f172a; color: #f8fafc; }
+        .glass-panel { background: rgba(30, 41, 59, 0.7); backdrop-filter: blur(12px); border: 1px solid rgba(255, 255, 255, 0.1); border-radius: 1rem; }
+        .chart-container { position: relative; height: 350px; width: 100%; padding: 1rem; }
+    </style>
+</head>
+<body class="p-8">
+    <div class="max-w-7xl mx-auto">
+        <header class="mb-10 text-center">
+            <h1 class="text-4xl font-bold bg-clip-text text-transparent bg-gradient-to-r from-blue-400 to-purple-500 mb-2">Dashboard Analisis Performa Microservices</h1>
+            <p class="text-slate-400">Komparasi REST, GraphQL, dan gRPC (Plain vs Kafka)</p>
+        </header>
+
+        <!-- LOAD TEST SECTION -->
+        <h2 class="text-2xl font-semibold mb-6 border-b border-slate-700 pb-2">1. Pengujian Beban (Load Test)</h2>
+        
+        <div class="grid grid-cols-1 xl:grid-cols-2 gap-8 mb-12">
+            <!-- RPS vs VUs -->
+            <div class="glass-panel">
+                <h3 class="text-center font-semibold pt-4 text-slate-200">Request per Second (RPS) per Virtual Users</h3>
+                <div class="chart-container"><canvas id="rpsChart"></canvas></div>
+            </div>
+
+            <!-- TPS vs VUs -->
+            <div class="glass-panel">
+                <h3 class="text-center font-semibold pt-4 text-slate-200">Throughput (TPS) per Virtual Users</h3>
+                <div class="chart-container"><canvas id="tpsChart"></canvas></div>
+            </div>
+            
+            <!-- Latency vs VUs -->
+            <div class="glass-panel">
+                <h3 class="text-center font-semibold pt-4 text-slate-200">Average Latency (ms) per Virtual Users</h3>
+                <div class="chart-container"><canvas id="latencyChart"></canvas></div>
+            </div>
+        </div>
+
+        <!-- FAILOVER SECTION -->
+        <h2 class="text-2xl font-semibold mb-6 border-b border-slate-700 pb-2">2. Pengujian Ketahanan (Failover Test - 100 VUs)</h2>
+        <div class="grid grid-cols-1 xl:grid-cols-2 gap-8 mb-12">
+            <div class="glass-panel">
+                <h3 class="text-center font-semibold pt-4 text-slate-200">Success Rate (%) pada Kondisi Failover</h3>
+                <div class="chart-container"><canvas id="failoverSuccessChart"></canvas></div>
+            </div>
+            <div class="glass-panel">
+                <h3 class="text-center font-semibold pt-4 text-slate-200">Request per Second (RPS) pada Kondisi Failover</h3>
+                <div class="chart-container"><canvas id="failoverRpsChart"></canvas></div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const rawData = [{"file":"failover_graphql_kafka.json","type":"Failover","protocol":"GRAPHQL","queue":"KAFKA","vus":100,"tps":186.5265083602263,"rps":186.5265083602263,"latencyAvg":533.3046165599987,"latencyP95":786.7889650000001,"successRate":100},{"file":"failover_graphql_plain.json","type":"Failover","protocol":"GRAPHQL","queue":"PLAIN","vus":100,"tps":149.79982907959342,"rps":149.79982907959342,"latencyAvg":664.8635505400001,"latencyP95":1957.9375200000002,"successRate":100},{"file":"failover_grpc_kafka.json","type":"Failover","protocol":"GRPC","queue":"KAFKA","vus":100,"tps":153.3896389066168,"rps":153.3896389066168,"latencyAvg":613.569856899998,"latencyP95":887.2886550000001,"successRate":100},{"file":"failover_grpc_plain.json","type":"Failover","protocol":"GRPC","queue":"PLAIN","vus":100,"tps":163.22807946053902,"rps":163.22807946053902,"latencyAvg":565.2725924600013,"latencyP95":807.343485,"successRate":58.540000000000006},{"file":"failover_rest_kafka.json","type":"Failover","protocol":"REST","queue":"KAFKA","vus":100,"tps":198.383419539129,"rps":198.383419539129,"latencyAvg":501.21836948000305,"latencyP95":709.1672450000001,"successRate":100},{"file":"failover_rest_plain.json","type":"Failover","protocol":"REST","queue":"PLAIN","vus":100,"tps":145.7898914689313,"rps":145.7898914689313,"latencyAvg":683.5047697999983,"latencyP95":1900.204005,"successRate":88},{"file":"hasil_graphql_kafka_100.json","type":"Load Test","protocol":"GRAPHQL","queue":"KAFKA","vus":100,"tps":175.6370824173918,"rps":175.6370824173918,"latencyAvg":566.728224279999,"latencyP95":783.5261399999999,"successRate":100},{"file":"hasil_graphql_kafka_20.json","type":"Load Test","protocol":"GRAPHQL","queue":"KAFKA","vus":20,"tps":19.69882795247628,"rps":19.69882795247628,"latencyAvg":1015.1480302799994,"latencyP95":1029.310205,"successRate":100},{"file":"hasil_graphql_kafka_50.json","type":"Load Test","protocol":"GRAPHQL","queue":"KAFKA","vus":50,"tps":46.40474892093413,"rps":46.40474892093413,"latencyAvg":1077.0733331399988,"latencyP95":1186.46434,"successRate":100},{"file":"hasil_graphql_plain_100.json","type":"Load Test","protocol":"GRAPHQL","queue":"PLAIN","vus":100,"tps":194.96995302456344,"rps":194.96995302456344,"latencyAvg":510.2133289599989,"latencyP95":788.3726700000001,"successRate":100},{"file":"hasil_graphql_plain_20.json","type":"Load Test","protocol":"GRAPHQL","queue":"PLAIN","vus":20,"tps":218.20806662852388,"rps":218.20806662852388,"latencyAvg":91.44212399999999,"latencyP95":172.919305,"successRate":100},{"file":"hasil_graphql_plain_50.json","type":"Load Test","protocol":"GRAPHQL","queue":"PLAIN","vus":50,"tps":206.67899286401507,"rps":206.67899286401507,"latencyAvg":241.21307023999947,"latencyP95":390.60129500000005,"successRate":100},{"file":"hasil_grpc_kafka_100.json","type":"Load Test","protocol":"GRPC","queue":"KAFKA","vus":100,"tps":165.2428003017889,"rps":165.2428003017889,"latencyAvg":561.3092756200003,"latencyP95":793.53847,"successRate":100},{"file":"hasil_grpc_kafka_20.json","type":"Load Test","protocol":"GRPC","queue":"KAFKA","vus":20,"tps":19.67393957348639,"rps":19.67393957348639,"latencyAvg":1013.3129305399985,"latencyP95":1029.28077,"successRate":100},{"file":"hasil_grpc_kafka_50.json","type":"Load Test","protocol":"GRPC","queue":"KAFKA","vus":50,"tps":48.58137115434275,"rps":48.58137115434275,"latencyAvg":1011.4930411400044,"latencyP95":1114.2911950000002,"successRate":100},{"file":"hasil_grpc_plain_100.json","type":"Load Test","protocol":"GRPC","queue":"PLAIN","vus":100,"tps":148.33480915590556,"rps":148.33480915590556,"latencyAvg":631.5434336800012,"latencyP95":892.8714,"successRate":100},{"file":"hasil_grpc_plain_20.json","type":"Load Test","protocol":"GRPC","queue":"PLAIN","vus":20,"tps":162.2189312471105,"rps":162.2189312471105,"latencyAvg":572.3529226600027,"latencyP95":808.82461,"successRate":100},{"file":"hasil_grpc_plain_50.json","type":"Load Test","protocol":"GRPC","queue":"PLAIN","vus":50,"tps":167.7932332311344,"rps":167.7932332311344,"latencyAvg":275.1803941199997,"latencyP95":406.84872,"successRate":100},{"file":"hasil_rest_kafka_100.json","type":"Load Test","protocol":"REST","queue":"KAFKA","vus":100,"tps":193.56873828950268,"rps":193.56873828950268,"latencyAvg":515.9080561999994,"latencyP95":708.948525,"successRate":100},{"file":"hasil_rest_kafka_20.json","type":"Load Test","protocol":"REST","queue":"KAFKA","vus":20,"tps":19.684216337345095,"rps":19.684216337345095,"latencyAvg":1015.8846075400003,"latencyP95":1032.12507,"successRate":100},{"file":"hasil_rest_kafka_50.json","type":"Load Test","protocol":"REST","queue":"KAFKA","vus":50,"tps":46.36449284142477,"rps":46.36449284142477,"latencyAvg":1077.9966634200032,"latencyP95":1183.98315,"successRate":100},{"file":"hasil_rest_plain_100.json","type":"Load Test","protocol":"REST","queue":"PLAIN","vus":100,"tps":202.04090733565116,"rps":202.04090733565116,"latencyAvg":493.3279432400002,"latencyP95":710.736585,"successRate":100},{"file":"hasil_rest_plain_20.json","type":"Load Test","protocol":"REST","queue":"PLAIN","vus":20,"tps":213.34821286351985,"rps":213.34821286351985,"latencyAvg":93.44996817999944,"latencyP95":178.22197500000007,"successRate":100},{"file":"hasil_rest_plain_50.json","type":"Load Test","protocol":"REST","queue":"PLAIN","vus":50,"tps":206.38087821395445,"rps":206.38087821395445,"latencyAvg":241.91516870000032,"latencyP95":386.83386,"successRate":100}];
+        
+        const colors = {
+            'REST_PLAIN': 'rgba(239, 68, 68, 1)',   
+            'REST_KAFKA': 'rgba(239, 68, 68, 0.5)', 
+            'GRAPHQL_PLAIN': 'rgba(168, 85, 247, 1)', 
+            'GRAPHQL_KAFKA': 'rgba(168, 85, 247, 0.5)',
+            'GRPC_PLAIN': 'rgba(59, 130, 246, 1)',    
+            'GRPC_KAFKA': 'rgba(59, 130, 246, 0.5)'
+        };
+
+        const loadTestData = rawData.filter(d => d.type === 'Load Test');
+        const vusList = [20, 50, 100];
+        const scenarios = ['REST_PLAIN', 'REST_KAFKA', 'GRAPHQL_PLAIN', 'GRAPHQL_KAFKA', 'GRPC_PLAIN', 'GRPC_KAFKA'];
+        
+        const generateDataset = (metricField) => {
+            return scenarios.map(scenario => {
+                const [proto, queue] = scenario.split('_');
+                const dataPoints = vusList.map(vu => {
+                    const match = loadTestData.find(d => d.protocol === proto && d.queue === queue && d.vus === vu);
+                    return match ? match[metricField] : 0;
+                });
+                
+                return {
+                    label: scenario.replace('_', ' + '),
+                    data: dataPoints,
+                    borderColor: colors[scenario],
+                    backgroundColor: colors[scenario],
+                    borderWidth: 2,
+                    tension: 0.3,
+                    borderDash: queue === 'KAFKA' ? [5, 5] : []
+                };
+            });
+        };
+
+        new Chart(document.getElementById('rpsChart'), {
+            type: 'line',
+            data: { labels: ['20 VUs', '50 VUs', '100 VUs'], datasets: generateDataset('rps') },
+            options: { responsive: true, maintainAspectRatio: false, scales: { y: { beginAtZero: true, grid: { color: 'rgba(255,255,255,0.1)' } }, x: { grid: { color: 'rgba(255,255,255,0.1)' } } }, plugins: { legend: { labels: { color: '#fff' } } } }
+        });
+
+        new Chart(document.getElementById('tpsChart'), {
+            type: 'line',
+            data: { labels: ['20 VUs', '50 VUs', '100 VUs'], datasets: generateDataset('tps') },
+            options: { responsive: true, maintainAspectRatio: false, scales: { y: { beginAtZero: true, grid: { color: 'rgba(255,255,255,0.1)' } }, x: { grid: { color: 'rgba(255,255,255,0.1)' } } }, plugins: { legend: { labels: { color: '#fff' } } } }
+        });
+
+        new Chart(document.getElementById('latencyChart'), {
+            type: 'line',
+            data: { labels: ['20 VUs', '50 VUs', '100 VUs'], datasets: generateDataset('latencyAvg') },
+            options: { responsive: true, maintainAspectRatio: false, scales: { y: { beginAtZero: true, grid: { color: 'rgba(255,255,255,0.1)' } }, x: { grid: { color: 'rgba(255,255,255,0.1)' } } }, plugins: { legend: { labels: { color: '#fff' } } } }
+        });
+
+        const failoverData = rawData.filter(d => d.type === 'Failover');
+        const getFailoverData = (metricField) => {
+            return scenarios.map(scenario => {
+                const [proto, queue] = scenario.split('_');
+                const match = failoverData.find(d => d.protocol === proto && d.queue === queue);
+                return match ? match[metricField] : 0;
+            });
+        };
+
+        new Chart(document.getElementById('failoverSuccessChart'), {
+            type: 'bar',
+            data: {
+                labels: scenarios.map(s => s.replace('_', ' + ')),
+                datasets: [{
+                    label: 'Success Rate (%)',
+                    data: getFailoverData('successRate'),
+                    backgroundColor: scenarios.map(s => colors[s]),
+                    borderWidth: 1
+                }]
+            },
+            options: { responsive: true, maintainAspectRatio: false, scales: { y: { max: 100, beginAtZero: true, grid: { color: 'rgba(255,255,255,0.1)' } }, x: { grid: { display: false } } }, plugins: { legend: { display: false } } }
+        });
+
+        new Chart(document.getElementById('failoverRpsChart'), {
+            type: 'bar',
+            data: {
+                labels: scenarios.map(s => s.replace('_', ' + ')),
+                datasets: [{
+                    label: 'Request per Second (RPS)',
+                    data: getFailoverData('rps'),
+                    backgroundColor: scenarios.map(s => colors[s]),
+                    borderWidth: 1
+                }]
+            },
+            options: { responsive: true, maintainAspectRatio: false, scales: { y: { beginAtZero: true, grid: { color: 'rgba(255,255,255,0.1)' } }, x: { grid: { display: false } } }, plugins: { legend: { display: false } } }
+        });
+    </script>
+</body>
+</html>

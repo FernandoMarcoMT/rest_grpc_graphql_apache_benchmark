@@ -1,0 +1,62 @@
+{
+    "root_group": {
+        "name": "",
+        "path": "",
+        "id": "d41d8cd98f00b204e9800998ecf8427e",
+        "groups": {},
+        "checks": {
+                "status is OK": {
+                    "fails": 0,
+                    "name": "status is OK",
+                    "path": "::status is OK",
+                    "id": "d83a99fb6db0de09e9f0d32dd8d2e9d5",
+                    "passes": 5000
+                }
+            }
+    },
+    "metrics": {
+        "grpc_req_duration": {
+            "avg": 561.3092756200003,
+            "min": 104.8125,
+            "med": 586.07575,
+            "max": 1007.5604,
+            "p(90)": 717.9209500000001,
+            "p(95)": 793.53847
+        },
+        "checks": {
+            "fails": 0,
+            "passes": 5000,
+            "value": 1
+        },
+        "data_sent": {
+            "rate": 194788.54348134933,
+            "count": 5894010
+        },
+        "data_received": {
+            "count": 1033300,
+            "rate": 34149.07711036769
+        },
+        "iteration_duration": {
+            "avg": 603.953820439999,
+            "min": 118.9454,
+            "med": 602.6001,
+            "max": 1012.4587,
+            "p(90)": 791.13023,
+            "p(95)": 806.3084550000001
+        },
+        "iterations": {
+            "count": 5000,
+            "rate": 165.2428003017889
+        },
+        "vus": {
+            "max": 100,
+            "value": 98,
+            "min": 98
+        },
+        "vus_max": {
+            "value": 100,
+            "min": 100,
+            "max": 100
+        }
+    }
+}

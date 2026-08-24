@@ -1,0 +1,192 @@
+x-go-service: &go-service
+  build:
+    context: .
+    dockerfile: Dockerfile
+  restart: unless-stopped
+  deploy:
+    resources:
+      limits:
+        cpus: '0.5'
+        memory: 512M
+      reservations:
+        cpus: '0.1'
+        memory: 128M
+  environment:
+    - SCENARIO=${SCENARIO:-REST_PLAIN}
+    - KAFKA_BROKERS=kafka:9092
+  networks:
+    - microservices-net
+  healthcheck:
+    test: ["CMD", "wget", "--spider", "-q", "http://localhost:9091/metrics"]
+    interval: 10s
+    timeout: 5s
+    retries: 5
+
+services:
+  zookeeper:
+    image: zookeeper:3.9
+    networks:
+      - microservices-net
+    ports:
+      - "2181:2181"
+
+  kafka:
+    image: confluentinc/cp-kafka:7.5.0
+    depends_on:
+      - zookeeper
+    environment:
+      KAFKA_BROKER_ID: 1
+      KAFKA_ZOOKEEPER_CONNECT: zookeeper:2181
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka:9092
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+    networks:
+      - microservices-net
+    ports:
+      - "9092:9092"
+
+  postgres-order:
+    image: postgres:15
+    environment:
+      POSTGRES_USER: user
+      POSTGRES_PASSWORD: password
+      POSTGRES_DB: order_db
+    networks:
+      - microservices-net
+    ports:
+      - "5432:5432"
+
+  postgres-payment:
+    image: postgres:15
+    environment:
+      POSTGRES_USER: user
+      POSTGRES_PASSWORD: password
+      POSTGRES_DB: payment_db
+    networks:
+      - microservices-net
+    ports:
+      - "5435:5432"
+
+  postgres-notification:
+    image: postgres:15
+    environment:
+      POSTGRES_USER: user
+      POSTGRES_PASSWORD: password
+      POSTGRES_DB: notification_db
+    networks:
+      - microservices-net
+    ports:
+      - "5434:5432"
+
+  prometheus:
+    image: prom/prometheus:latest
+    volumes:
+      - ./prometheus/prometheus.yml:/etc/prometheus/prometheus.yml
+    command:
+      - '--config.file=/etc/prometheus/prometheus.yml'
+    networks:
+      - microservices-net
+    ports:
+      - "9090:9090"
+
+  grafana:
+    image: grafana/grafana:latest
+    environment:
+      - GF_AUTH_ANONYMOUS_ENABLED=true
+      - GF_AUTH_ANONYMOUS_ORG_ROLE=Admin
+      - GF_SECURITY_ALLOW_EMBEDDING=true
+      - GF_RENDERING_SERVER_URL=http://renderer:8081/render
+      - GF_RENDERING_CALLBACK_URL=http://grafana:3000/
+      - GF_RENDERING_RENDERER_TOKEN=secure-token-123
+    volumes:
+      - ./grafana/provisioning:/etc/grafana/provisioning
+    networks:
+      - microservices-net
+    ports:
+      - "3000:3000"
+
+  renderer:
+    image: grafana/grafana-image-renderer:latest
+    environment:
+      - AUTH_TOKEN=secure-token-123
+      - RENDERING_AUTHENTICATION_TOKEN=secure-token-123
+    networks:
+      - microservices-net
+
+  cadvisor:
+    image: gcr.io/cadvisor/cadvisor:v0.49.1
+    volumes:
+      - /:/rootfs:ro
+      - /var/run:/var/run:ro
+      - /sys:/sys:ro
+      - /var/lib/docker/:/var/lib/docker:ro
+      - /dev/disk/:/dev/disk:ro
+    privileged: true
+    networks:
+      - microservices-net
+    ports:
+      - "8080:8080"
+
+  order-service:
+    <<: *go-service
+    build:
+      context: ./order
+    environment:
+      - DB_HOST=postgres-order
+      - DB_USER=user
+      - DB_PASS=password
+      - DB_NAME=order_db
+      - SCENARIO=${SCENARIO:-REST_PLAIN}
+      - KAFKA_BROKERS=kafka:9092
+      - PAYMENT_SERVICE_URL=payment-service
+    depends_on:
+      - postgres-order
+    ports:
+      - "8081:8080" # REST
+      - "8082:8081" # GraphQL
+      - "8083:8082" # gRPC
+      - "9091:9091" # Metrics
+
+  payment-service:
+    <<: *go-service
+    build:
+      context: ./payment
+    environment:
+      - DB_HOST=postgres-payment
+      - DB_USER=user
+      - DB_PASS=password
+      - DB_NAME=payment_db
+      - SCENARIO=${SCENARIO:-REST_PLAIN}
+      - KAFKA_BROKERS=kafka:9092
+      - NOTIFICATION_SERVICE_URL=notification-service
+    depends_on:
+      - postgres-payment
+      - kafka
+    ports:
+      - "8084:8080" # REST
+      - "8085:8081" # GraphQL
+      - "8086:8082" # gRPC
+      - "9094:9091" # Metrics
+
+  notification-service:
+    <<: *go-service
+    build:
+      context: ./notification
+    environment:
+      - DB_HOST=postgres-notification
+      - DB_USER=user
+      - DB_PASS=password
+      - DB_NAME=notification_db
+      - SCENARIO=${SCENARIO:-REST_PLAIN}
+      - KAFKA_BROKERS=kafka:9092
+    depends_on:
+      - postgres-notification
+      - kafka
+    ports:
+      - "8087:8080" # REST
+      - "8088:8081" # GraphQL
+      - "8089:8082" # gRPC
+      - "9093:9091" # Metrics
+
+networks:
+  microservices-net:
+    driver: bridge

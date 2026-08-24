@@ -1,0 +1,59 @@
+# Walkthrough: Microservices Performance Benchmark
+
+Seluruh arsitektur microservices dan skenario pengujian yang Anda minta telah berhasil diimplementasikan! Karena di sistem Anda saat ini belum ter-install Docker dan k6, Anda perlu meng-install-nya terlebih dahulu sebelum bisa menjalankan pengujian ini secara end-to-end.
+
+Berikut adalah ringkasan dari apa yang telah dibuat dan cara menjalankannya:
+
+## Struktur Proyek yang Telah Dibuat
+
+Keseluruhan struktur proyek disiapkan dalam bentuk *monorepo* untuk memudahkan orkestrasi via Docker Compose.
+
+- **`pb/`**: Definisi Protobuf (`service.proto`) dan *generated code* gRPC.
+- **`graphql/`**: Definisi Skema GraphQL (`schema.graphql`).
+- **`order/`**: Order Service (Go + Gin + gqlgen + gRPC + GORM).
+- **`payment/`**: Payment Service (Go + Kafka Publisher + GORM).
+- **`notification/`**: Notification Service (Go + Kafka Consumer + GORM).
+- **`tests/k6/`**: Skrip load tester untuk 6 skenario.
+- **`docker-compose.yml`**: Orkestrasi 10 container sekaligus.
+
+## Instruksi Menjalankan Pengujian
+
+> [!IMPORTANT]
+> Pastikan Anda sudah meng-install **Docker Desktop** (dengan WSL2 aktif) dan **k6** sebelum menjalankan instruksi di bawah ini.
+
+Anda dapat menjalankan setiap skenario pengujian dengan mengatur environment variable `SCENARIO` saat menjalankan `docker compose`.
+
+### 1. Skenario REST Plain
+```bash
+# Nyalakan cluster dengan mode REST Plain
+$env:SCENARIO="REST_PLAIN"
+docker compose up -d --build
+
+# Tunggu beberapa detik agar Kafka dan Postgres siap, lalu jalankan k6:
+k6 run tests/k6/scenario1_rest_plain.js
+```
+
+### 2. Skenario REST dengan Kafka
+```bash
+# Matikan cluster sebelumnya, lalu nyalakan ulang dengan mode REST Kafka
+docker compose down
+$env:SCENARIO="REST_KAFKA"
+docker compose up -d --build
+
+# Jalankan k6:
+k6 run tests/k6/scenario2_rest_kafka.js
+```
+
+Lakukan pola yang sama untuk `GRAPHQL_PLAIN`, `GRAPHQL_KAFKA`, `GRPC_PLAIN`, dan `GRPC_KAFKA`.
+
+## Observabilitas (Dashboard Grafana)
+
+Saat pengujian sedang berjalan, Anda dapat memantau penggunaan *resource* setiap microservice melalui Grafana:
+
+1. Buka browser dan arahkan ke `http://localhost:3000`.
+2. Anda akan otomatis masuk karena Grafana tidak memerlukan konfigurasi tambahan.
+3. Datasource Prometheus telah otomatis terhubung (`provisioning`).
+4. Buat dashboard baru dan *query* metrik cAdvisor seperti `container_cpu_usage_seconds_total` dan `container_memory_usage_bytes` untuk memfilter service spesifik (contoh: `image="order-service"`).
+
+> [!TIP]
+> Agar hasil perbandingan bersifat adil, **selalu lakukan `docker compose down`** lalu tunggu sekitar 30 detik sebelum berpindah ke skenario lain, hal ini untuk memastikan *cache* atau *buffer* memori container kembali ke kondisi netral.
